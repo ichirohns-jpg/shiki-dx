@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>住まいと暮らしチェック（志木モデル）</title>
+<style>
+:root{
+  --primary:#5d8a6a;
+  --primary-dark:#486c53;
+  --secondary:#f4f1ea;
+  --card:#ffffff;
+  --text:#444;
+  --muted:#666;
+  --line:#e7e1d7;
+  --yes:#e57373;
+  --no:#81c784;
+  --sub:#cfcfcf;
+  --restart:#555;
+  --link:#1565c0;
+  --telbg:#fff3e0;
+  --telfg:#e65100;
+}
+*{box-sizing:border-box}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;
+  background:var(--secondary);
+  margin:0;
+  color:var(--text);
+  line-height:1.7;
+}
+.container{
+  max-width:720px;
+  margin:auto;
+  padding:20px;
+}
+.card{
+  background:var(--card);
+  border-radius:24px;
+  padding:28px 22px;
+  box-shadow:0 10px 25px rgba(0,0,0,0.06);
+  margin-bottom:24px;
+}
+h1{
+  font-size:30px;
+  line-height:1.4;
+  margin:0 0 18px;
+  color:var(--primary-dark);
+  text-align:center;
+}
+h2{
+  font-size:24px;
+  margin:30px 0 12px;
+  color:var(--primary-dark);
+}
+p{
+  font-size:20px;
+  line-height:1.9;
+  margin:10px 0;
+}
+.small{
+  font-size:15px;
+  color:var(--muted);
+  line-height:1.7;
+}
+button{
+  width:100%;
+  padding:22px 18px;
+  font-size:26px;
+  border:none;
+  border-radius:18px;
+  margin-top:14px;
+  cursor:pointer;
+  font-weight:700;
+  -webkit-tap-highlight-color:transparent;
+}
+button:active{transform:scale(.99)}
+.yes{background:var(--yes);color:#fff}
+.no{background:var(--no);color:#fff}
+.start{background:#90caf9;color:#fff}
+.back{background:var(--sub);color:#fff}
+.restart{background:var(--restart);color:#fff}
+.progress{
+  font-size:18px;
+  margin-bottom:10px;
+  color:var(--muted);
+  text-align:right;
+}
+.progressWrap{
+  margin-bottom:18px;
+}
+.progressBar{
+  height:10px;
+  background:#e0e0e0;
+  border-radius:999px;
+  overflow:hidden;
+}
+.progressFill{
+  height:100%;
+  background:var(--primary);
+  transition:width .25s ease;
+}
+.domain{
+  display:inline-block;
+  padding:6px 14px;
+  border-radius:999px;
+  background:#edf4ee;
+  color:var(--primary-dark);
+  font-size:16px;
+  font-weight:700;
+  margin-bottom:12px;
+}
+.questionText{
+  font-size:24px;
+  line-height:1.8;
+  font-weight:700;
+  margin:8px 0 22px;
+}
+.answerGrid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+}
+.answerGrid button{
+  margin-top:0;
+}
+.bar{
+  height:18px;
+  background:#e8e8e8;
+  border-radius:999px;
+  margin:8px 0 12px;
+  overflow:hidden;
+}
+.barInner{
+  height:100%;
+  background:linear-gradient(90deg,var(--primary),#8fb09a);
+}
+.resultScore{
+  text-align:center;
+  font-size:42px;
+  color:var(--primary-dark);
+  font-weight:800;
+  margin:12px 0 18px;
+}
+.resultStatus{
+  background:#edf4ee;
+  color:var(--primary-dark);
+  border-radius:16px;
+  padding:14px 16px;
+  text-align:center;
+  font-size:22px;
+  font-weight:700;
+  margin-bottom:18px;
+}
+.linkBox{
+  display:block;
+  padding:18px;
+  border-radius:16px;
+  background:#e3f2fd;
+  font-size:20px;
+  margin-top:12px;
+  text-decoration:none;
+  color:var(--link);
+  font-weight:700;
+}
+.tel{
+  display:block;
+  padding:18px;
+  border-radius:16px;
+  background:var(--telbg);
+  font-size:22px;
+  margin-top:12px;
+  text-decoration:none;
+  color:var(--telfg);
+  font-weight:700;
+}
+.noteBox{
+  display:block;
+  padding:18px;
+  border-radius:16px;
+  background:#f3e5f5;
+  font-size:20px;
+  margin-top:12px;
+  text-decoration:none;
+  color:#7b1fa2;
+  font-weight:700;
+}
+.section{
+  border-top:1px solid var(--line);
+  margin-top:22px;
+  padding-top:6px;
+}
+ul.pointList{
+  margin:8px 0 0 0;
+  padding-left:1.2em;
+}
+ul.pointList li{
+  font-size:20px;
+  line-height:1.9;
+  margin:6px 0;
+}
+@media (max-width:560px){
+  h1{font-size:26px}
+  h2{font-size:22px}
+  p{font-size:18px}
+  .questionText{font-size:22px}
+  button{font-size:24px;padding:20px 16px}
+  .answerGrid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="app" class="card"></div>
+</div>
+
+<script>
+const app = document.getElementById("app");
+const STORAGE_KEY = "shiki_dx_answers_v2";
+
+const questions = [
+  {key:"house",domain:"住宅・相続",text:"庭の手入れや外回りの片付けを、以前より負担に感じることがある"},
+  {key:"house",domain:"住宅・相続",text:"家の中に、数年以上使っていない部屋や物置状態の場所がある"},
+  {key:"house",domain:"住宅・相続",text:"この家を将来どうするかについて、家族との話し合いが不足している"},
+  {key:"house",domain:"住宅・相続",text:"家の権利証や境界に関する書類が、どこにあるかすぐには分からない"},
+  {key:"house",domain:"住宅・相続",text:"今の家にあと何年住み続けるか、具体的なイメージが持てていない"},
+
+  {key:"isolation",domain:"人間関係・孤立",text:"近所に、ちょっとした困りごとを気軽に頼める相手がいない"},
+  {key:"isolation",domain:"人間関係・孤立",text:"家族や親戚と連絡を取り合うのは、数ヶ月に一度あるかないかだ"},
+  {key:"isolation",domain:"人間関係・孤立",text:"地域の行事や趣味の集まりなど、外出の機会が以前より減っている"},
+  {key:"isolation",domain:"人間関係・孤立",text:"1日のうち、誰とも一言も会話をしない日がよくある"},
+  {key:"isolation",domain:"人間関係・孤立",text:"体調が悪くなった時に、すぐ連絡できる相手がいない"},
+
+  {key:"life",domain:"生活機能",text:"重い買い物袋を持って歩くのが、以前より疲れやすくなった"},
+  {key:"life",domain:"生活機能",text:"部屋の段差など、家の作りが不便だと感じることが増えた"},
+  {key:"life",domain:"生活機能",text:"ゴミ出しや掃除など、当たり前の家事が少し面倒になり始めている"},
+  {key:"life",domain:"生活機能",text:"電球交換や修繕など、家の維持管理を後回しにしている"},
+  {key:"life",domain:"生活機能",text:"以前に比べて家の中で過ごす時間が長くなり、外出が億劫だ"},
+
+  {key:"health",domain:"健康",text:"以前より「疲れが取れにくい」「体が重い」と感じることが増えた"},
+  {key:"health",domain:"健康",text:"食事の準備が面倒で、簡単なものや同じ献立で済ませがちだ"},
+  {key:"health",domain:"健康",text:"以前より、物忘れやうっかりが少し増えたと感じる"},
+  {key:"health",domain:"健康",text:"楽しかった外出や趣味に、以前ほど関心が持てなくなった"},
+  {key:"health",domain:"健康",text:"毎日飲んでいる薬の飲み忘れや管理に不安を感じ始めている"},
+
+  {key:"money",domain:"お金",text:"通帳の記帳や、光熱費・税金の支払い管理を負担に感じている"},
+  {key:"money",domain:"お金",text:"屋根や水回りの修理など、家の維持にかかる将来の費用が不安だ"},
+  {key:"money",domain:"お金",text:"入院や施設入所が必要になった時の費用について、目処が立っていない"},
+  {key:"money",domain:"お金",text:"通帳や印鑑の保管場所を、自分以外の誰も把握していない"},
+  {key:"money",domain:"お金",text:"知らない電話や訪問販売など、お金のトラブルが起きそうで怖い"},
+
+  {key:"ending",domain:"終活",text:"急な体調不良時の「第一連絡先」を周囲と共有できていない"},
+  {key:"ending",domain:"終活",text:"家にある荷物や家財道具の整理が、まだあまり進んでいない"},
+  {key:"ending",domain:"終活",text:"自分の希望（医療や介護等）を書き残したものが、まだ何もない"},
+  {key:"ending",domain:"終活",text:"体力が落ちた時、今の家に住み続けるかどうかの判断を先送りにしている"},
+  {key:"ending",domain:"終活",text:"これからの自分や家のことについて、相談できる専門家や知人がいない"}
+];
+
+let idx = 0;
+let answers = loadSavedAnswers();
+
+function loadSavedAnswers(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  }catch(e){
+    return [];
+  }
+}
+
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(answers));
+}
+
+function domainLabel(key){
+  const found = questions.find(q => q.key === key);
+  return found ? found.domain : key;
+}
+
+function startScreen(){
+  const canResume = answers.length > 0 && answers.length < questions.length;
+  if(canResume){ idx = answers.length; }
+
+  app.innerHTML = `
+    <h1>住まいと暮らしチェック</h1>
+    <p>
+      このチェックは、住まい・健康・人とのつながり・生活・お金・終活などの変化に早く気づくためのものです。<br><br>
+      空き家は突然生まれるものではなく、暮らしの変化が重なって起きます。<br><br>
+      点数をつけることよりも、これからの安心のために小さな行動につなげることを大切にしています。
+    </p>
+    <p class="small">30問すべて「はい / いいえ」で答えられます。途中で閉じても、この端末では続きから再開できます。</p>
+    ${canResume ? `<button class="start" onclick="resumeQuiz()">つづきから再開</button>` : ``}
+    <button class="start" onclick="restart()">最初からはじめる</button>
+  `;
+}
+
+function resumeQuiz(){
+  idx = answers.length;
+  renderQ();
+}
+
+function renderQ(){
+  if(idx >= questions.length){
+    showResult();
+    return;
+  }
+
+  const q = questions[idx];
+  const progress = ((idx + 1) / questions.length) * 100;
+
+  app.innerHTML = `
+    <div class="progressWrap">
+      <div class="progress">${idx + 1} / ${questions.length}</div>
+      <div class="progressBar"><div class="progressFill" style="width:${progress}%"></div></div>
+    </div>
+
+    <div class="domain">${q.domain}</div>
+    <div class="questionText">${q.text}</div>
+
+    <div class="answerGrid">
+      <button class="yes" onclick="ans(1)">はい</button>
+      <button class="no" onclick="ans(0)">いいえ</button>
+    </div>
+
+    <button class="back" onclick="back()">← 一つ戻る</button>
+  `;
+}
+
+function ans(v){
+  answers[idx] = v;
+  idx++;
+  save();
+
+  if(idx < questions.length){
+    renderQ();
+  }else{
+    showResult();
+  }
+}
+
+function back(){
+  if(idx > 0){
+    idx--;
+    answers = answers.slice(0, idx);
+    save();
+    renderQ();
+  }else{
+    startScreen();
+  }
+}
+
+function calcResult(){
+  const scores = {house:0, isolation:0, life:0, health:0, money:0, ending:0};
+
+  questions.forEach((q, i) => {
+    scores[q.key] += answers[i] || 0;
+  });
+
+  const total = answers.reduce((a, b) => a + (b || 0), 0);
+
+  const sorted = Object.entries(scores)
+    .sort((a, b) => b[1] - a[1]);
+
+  let state = "";
+  if(total <= 4) state = "今はおおむね安心";
+  else if(total <= 9) state = "少し気になるところあり";
+  else if(total <= 14) state = "見直しのタイミング";
+  else state = "早めに相談を考えたい状態";
+
+  return {scores, total, sorted, state};
+}
+
+function riskMessage(key){
+  if(key === "house") return "住まいの整理や将来の話し合いが後回しになると、いざという時の判断が難しくなりやすくなります。";
+  if(key === "isolation") return "相談や助けを求めるタイミングが遅れ、変化に気づきにくくなりやすくなります。";
+  if(key === "life") return "家事や外出の負担が積み重なると、住み続ける力が落ちていきやすくなります。";
+  if(key === "health") return "体調や意欲の変化が続くと、暮らし全体の安定に影響しやすくなります。";
+  if(key === "money") return "支払い管理や修繕判断を先送りすると、不安が大きくなりやすくなります。";
+  if(key === "ending") return "連絡先や希望の整理が進まないと、急な場面で家族が迷いやすくなります。";
+  return "";
+}
+
+function domainAdvice(key){
+  if(key === "house") return "住まいの将来や書類整理は、暮らしの安心とつながります。";
+  if(key === "isolation") return "人とのつながりは、支援や安心の土台になります。";
+  if(key === "life") return "生活のしやすさは、住み続ける力に影響します。";
+  if(key === "health") return "体調の変化は、住まい方の選択にも関係します。";
+  if(key === "money") return "費用の見通しは、住まいの判断に関わります。";
+  if(key === "ending") return "将来の希望整理は、家族の安心につながります。";
+  return "";
+}
+
+function showResult(){
+  const r = calcResult();
+
+  let html = `
+    <h1>診断結果</h1>
+
+    <div class="resultScore">${r.total}<span style="font-size:18px"> / 30</span></div>
+    <div class="resultStatus">${r.state}</div>
+
+    <div class="section">
+      <h2>今の状態</h2>
+      <p>いま大切なのは、点数そのものではなく、変化に早く気づくことです。</p>
+      <p>住まいの問題は、健康・人とのつながり・生活・お金・終活と重なって現れます。</p>
+      <p>空き家は突然生まれるのではなく、暮らしの小さな変化の積み重ねから始まります。</p>
+    </div>
+
+    <div class="section">
+      <h2>気になる分野</h2>
+  `;
+
+  r.sorted.forEach(([key, val]) => {
+    const label = domainLabel(key);
+    html += `
+      <p><strong>${label}</strong>：${val}点</p>
+      <div class="bar"><div class="barInner" style="width:${val * 20}%"></div></div>
+      <p class="small">${domainAdvice(key)}</p>
+    `;
+  });
+
+  html += `
+    </div>
+
+    <div class="section">
+      <h2>このままだと起きやすい変化</h2>
+      <ul class="pointList">
+  `;
+
+  r.sorted.slice(0, 3).forEach(([key]) => {
+    html += `<li>${riskMessage(key)}</li>`;
+  });
+
+  html += `
+        <li>一人で抱え込まず、小さな一歩からで大丈夫です。</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>最初の一歩</h2>
+      <ul class="pointList">
+        <li>家族や身近な人に、一度話してみる</li>
+        <li>連絡先や大切な書類の場所を確認する</li>
+        <li>地域包括支援センターに相談してみる</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>相談先</h2>
+      <a class="tel" href="tel:0484718201">志木市高齢者あんしん相談センター（中央） 048-471-8201</a>
+      <a class="tel" href="tel:0484713555">志木市高齢者あんしん相談センター（南部） 048-471-3555</a>
+      <a class="tel" href="tel:0484714165">志木市高齢者あんしん相談センター（北部） 048-471-4165</a>
+    </div>
+
+    <div class="section">
+      <h2>関連リンク</h2>
+      <a class="linkBox" href="https://note.com/shiki_model/n/n717fc34f7801" target="_blank" rel="noopener noreferrer">リスク関連リンク① 空き家予防の考え方</a>
+      <a class="linkBox" href="https://note.com/shiki_model/n/nd532154d4d87" target="_blank" rel="noopener noreferrer">リスク関連リンク② 志木モデル完全解説</a>
+      <a class="noteBox" href="https://note.com/shiki_model" target="_blank" rel="noopener noreferrer">志木モデルnote</a>
+    </div>
+
+    <button class="restart" onclick="restartToStart()">もう一度チェックする</button>
+  `;
+
+  app.innerHTML = html;
+}
+
+function restart(){
+  localStorage.removeItem(STORAGE_KEY);
+  answers = [];
+  idx = 0;
+  renderQ();
+}
+
+function restartToStart(){
+  localStorage.removeItem(STORAGE_KEY);
+  answers = [];
+  idx = 0;
+  startScreen();
+}
+
+window.resumeQuiz = resumeQuiz;
+window.renderQ = renderQ;
+window.ans = ans;
+window.back = back;
+window.restart = restart;
+window.restartToStart = restartToStart;
+
+startScreen();
+</script>
+</body>
+</html>
